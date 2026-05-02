@@ -18,12 +18,15 @@ from graphs.state import (
     ResultAggregateInput,
     ResultAggregateOutput,
     ResultFormatInput,
-    ResultFormatOutput
+    ResultFormatOutput,
+    SaveInvoiceInput,
+    SaveInvoiceOutput
 )
 from graphs.nodes.pdf_parse_node import pdf_parse_node
 from graphs.nodes.single_page_extract_node import single_page_extract_node
 from graphs.nodes.result_aggregate_node import result_aggregate_node
 from graphs.nodes.result_format_node import result_format_node
+from graphs.nodes.save_invoice_node import save_invoice_node
 
 
 # 节点输入输出定义 - 每个节点独立的输入输出类型
@@ -100,6 +103,20 @@ class FormatOutput(BaseModel):
     summary: Dict[str, Any] = Field(default={}, description="汇总信息")
     total_count: int = Field(default=0, description="发票数量")
     total_amount: float = Field(default=0.0, description="总金额")
+
+
+class SaveToDatabaseInput(BaseModel):
+    """保存到数据库节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化结果")
+    source_files: List[str] = Field(default=[], description="源文件列表")
+    output_format: str = Field(default="json", description="输出格式")
+
+
+class SaveToDatabaseOutput(BaseModel):
+    """保存到数据库节点输出"""
+    saved_count: int = Field(default=0, description="保存成功的记录数")
+    saved: bool = Field(default=False, description="是否保存成功")
+    message: str = Field(default="", description="操作结果消息")
 
 
 # 初始化文件节点 - 提取当前要处理的文件
@@ -277,6 +294,49 @@ def format_final_results_node(
     )
 
 
+# 保存发票数据到数据库节点
+def save_to_database_node(
+    state: SaveToDatabaseInput,
+    config: RunnableConfig,
+    runtime: Runtime[Context]
+) -> SaveToDatabaseOutput:
+    """
+    title: 保存发票数据到数据库
+    desc: 将解析后的发票结构化数据批量保存到Supabase数据库
+    integrations: Supabase数据库
+    """
+    ctx = runtime.context
+
+    saved_count = 0
+    total_results = state.structured_results if state.structured_results else []
+    source_files = state.source_files if state.source_files else []
+
+    for idx, invoice_data in enumerate(total_results):
+        # 获取对应的源文件
+        source_file = ""
+        if idx < len(source_files):
+            source_file = source_files[idx]
+        elif len(source_files) == 1:
+            source_file = source_files[0]
+
+        # 调用保存节点
+        save_input = SaveInvoiceInput(
+            invoice_data=invoice_data,
+            source_file=source_file,
+            output_format=state.output_format
+        )
+        save_output = save_invoice_node(save_input, config, runtime)
+
+        if save_output.saved:
+            saved_count += 1
+
+    return SaveToDatabaseOutput(
+        saved_count=saved_count,
+        saved=saved_count > 0,
+        message=f"成功保存 {saved_count} 条发票记录到数据库"
+    )
+
+
 # 全局状态定义 - 使用TypedDict以支持部分更新
 class GlobalState(dict):
     """全局状态定义 - 继承dict以支持LangGraph的部分更新"""
@@ -295,6 +355,9 @@ class GlobalState(dict):
 
 def create_initial_state(input_data: GraphInput) -> GlobalState:
     """创建初始状态"""
+    # 提取源文件URL列表
+    source_files = [f.url if hasattr(f, 'url') else str(f) for f in (input_data.invoice_files or [])]
+    
     return GlobalState(
         invoice_files=input_data.invoice_files,
         output_format=input_data.output_format,
@@ -309,6 +372,7 @@ def create_initial_state(input_data: GraphInput) -> GlobalState:
         aggregated_results=[],
         summary={},
         structured_results=[],
+        source_files=source_files,
         total_count=0,
         total_amount=0.0
     )
@@ -328,6 +392,7 @@ def create_main_graph():
     builder.add_node("update_results", update_results_node, metadata={"type": "task"})
     builder.add_node("aggregate_all", aggregate_all_results_node, metadata={"type": "task"})
     builder.add_node("format_output", format_final_results_node, metadata={"type": "task"})
+    builder.add_node("save_to_database", save_to_database_node, metadata={"type": "task"})
 
     # 设置入口点
     builder.set_entry_point("init_file")
@@ -338,7 +403,8 @@ def create_main_graph():
     builder.add_edge("process_pages", "update_results")
     builder.add_edge("update_results", "aggregate_all")
     builder.add_edge("aggregate_all", "format_output")
-    builder.add_edge("format_output", END)
+    builder.add_edge("format_output", "save_to_database")
+    builder.add_edge("save_to_database", END)
 
     return builder.compile()
 

@@ -116,3 +116,33 @@ class SinglePageExtractOutput(BaseModel):
     invoice_info: Dict[str, Any] = Field(default={}, description="提取的发票信息")
     page_index: int = Field(default=0, description="页索引")
     extracted: bool = Field(default=False, description="是否成功提取")
+
+
+class SaveInvoiceInput(BaseModel):
+    """保存发票数据到数据库节点输入"""
+    invoice_data: Dict[str, Any] = Field(..., description="发票结构化数据")
+    source_file: str = Field(default="", description="来源文件")
+    output_format: str = Field(default="json", description="输出格式")
+
+
+class SaveInvoiceOutput(BaseModel):
+    """保存发票数据到数据库节点输出"""
+    saved: bool = Field(default=False, description="是否保存成功")
+    record_id: Optional[int] = Field(default=None, description="数据库记录ID")
+    message: str = Field(default="", description="操作结果消息")
+
+
+class QueryInvoicesInput(BaseModel):
+    """查询发票数据节点输入"""
+    invoice_number: Optional[str] = Field(default=None, description="发票号码")
+    buyer_name: Optional[str] = Field(default=None, description="买方名称")
+    seller_name: Optional[str] = Field(default=None, description="卖方名称")
+    start_date: Optional[str] = Field(default=None, description="开始日期")
+    end_date: Optional[str] = Field(default=None, description="结束日期")
+    limit: int = Field(default=100, description="查询数量限制")
+
+
+class QueryInvoicesOutput(BaseModel):
+    """查询发票数据节点输出"""
+    records: List[Dict[str, Any]] = Field(default=[], description="查询到的发票记录")
+    total_count: int = Field(default=0, description="记录总数")
