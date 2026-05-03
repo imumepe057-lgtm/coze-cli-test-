@@ -25,27 +25,27 @@
 | page_loop_subgraph | `graphs/loop_graph.py` | 多页PDF循环处理子图 | process_pages |
 
 ## 数据库表结构
-### invoice_records 表
+### invoice_records 表（所有字段均为文本类型）
 | 字段 | 类型 | 说明 |
 |-----|------|-----|
 | id | int | 主键 |
-| invoice_type | varchar | 发票类型 |
-| invoice_number | varchar | 发票号码 |
-| invoice_code | varchar | 发票代码 |
-| issue_date | varchar | 开票日期 |
-| buyer_name | varchar | 买方名称 |
-| buyer_tax_id | varchar | 买方税号 |
-| seller_name | varchar | 卖方名称 |
-| seller_tax_id | varchar | 卖方税号 |
-| total_amount | numeric | 金额合计 |
-| total_tax | numeric | 税额合计 |
-| grand_total | varchar | 价税合计 |
-| grand_total_numeric | numeric | 价税合计金额 |
+| invoice_type | text | 发票类型 |
+| invoice_number | text | 发票号码 |
+| invoice_code | text | 发票代码 |
+| issue_date | text | 开票日期 |
+| buyer_name | text | 买方名称 |
+| buyer_tax_id | text | 买方税号 |
+| seller_name | text | 卖方名称 |
+| seller_tax_id | text | 卖方税号 |
+| total_amount | text | 金额合计 |
+| total_tax | text | 税额合计 |
+| grand_total | text | 价税合计 |
+| grand_total_numeric | text | 价税合计金额 |
 | remarks | text | 备注信息 |
-| issuer | varchar | 开票人 |
-| raw_data | json | 原始解析数据 |
-| source_file | varchar | 来源文件 |
-| output_format | varchar | 输出格式 |
+| issuer | text | 开票人 |
+| raw_data | text | 原始解析数据(JSON字符串) |
+| source_file | text | 来源文件 |
+| output_format | text | 输出格式 |
 | created_at | timestamptz | 创建时间 |
 
 ## 技能使用
