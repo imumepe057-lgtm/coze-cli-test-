@@ -17,7 +17,7 @@ def pdf_parse_node(
     runtime: Runtime[Context]
 ) -> PDFParseOutput:
     """
-    title: PDF发票解析
+    title: 解析PDF节点
     desc: 解析PDF发票文件，提取每一页的文字内容和原始文本
     integrations: fetch-url
     """
