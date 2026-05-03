@@ -456,9 +456,10 @@ def create_main_graph():
     builder.add_edge("process_pages", "update_results")
     builder.add_edge("update_results", "aggregate_all")
     builder.add_edge("aggregate_all", "format_output")
-    builder.add_edge("format_output", "save_to_database")
-    builder.add_edge("save_to_database", "send_feishu_message")
-    builder.add_edge("send_feishu_message", END)
+    # 飞书消息节点在格式化结果之后、数据库保存之前
+    builder.add_edge("format_output", "send_feishu_message")
+    builder.add_edge("send_feishu_message", "save_to_database")
+    builder.add_edge("save_to_database", END)
 
     return builder.compile()
 
