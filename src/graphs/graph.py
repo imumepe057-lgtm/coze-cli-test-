@@ -20,13 +20,16 @@ from graphs.state import (
     ResultFormatInput,
     ResultFormatOutput,
     SaveInvoiceInput,
-    SaveInvoiceOutput
+    SaveInvoiceOutput,
+    FeishuMessageInput,
+    FeishuMessageOutput
 )
 from graphs.nodes.pdf_parse_node import pdf_parse_node
 from graphs.nodes.single_page_extract_node import single_page_extract_node
 from graphs.nodes.result_aggregate_node import result_aggregate_node
 from graphs.nodes.result_format_node import result_format_node
 from graphs.nodes.save_invoice_node import save_invoice_node
+from graphs.nodes.feishu_message_node import feishu_message_node
 
 
 # 节点输入输出定义 - 每个节点独立的输入输出类型
@@ -117,6 +120,19 @@ class SaveToDatabaseOutput(BaseModel):
     saved_count: int = Field(default=0, description="保存成功的记录数")
     saved: bool = Field(default=False, description="是否保存成功")
     message: str = Field(default="", description="操作结果消息")
+
+
+class SendFeishuMessageInput(BaseModel):
+    """发送飞书消息节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化结果")
+    summary: Dict[str, Any] = Field(default={}, description="汇总信息")
+    message_type: str = Field(default="none", description="飞书消息类型")
+
+
+class SendFeishuMessageOutput(BaseModel):
+    """发送飞书消息节点输出"""
+    feishu_sent: bool = Field(default=False, description="是否发送成功")
+    feishu_message: str = Field(default="", description="发送结果消息")
 
 
 # 初始化文件节点 - 提取当前要处理的文件
@@ -337,6 +353,41 @@ def save_to_database_node(
     )
 
 
+def send_feishu_message_node(
+    state: SendFeishuMessageInput,
+    config: RunnableConfig,
+    runtime: Runtime[Context]
+) -> SendFeishuMessageOutput:
+    """
+    title: 发送飞书消息
+    desc: 将发票解析结果发送到飞书群，支持文本、富文本和卡片消息
+    integrations: 飞书消息
+    """
+    ctx = runtime.context
+
+    message_type = state.message_type
+
+    # 如果选择不发送飞书消息
+    if message_type == "none" or not message_type:
+        return SendFeishuMessageOutput(
+            feishu_sent=False,
+            feishu_message="未配置发送飞书消息"
+        )
+
+    # 调用飞书消息节点
+    feishu_input = FeishuMessageInput(
+        structured_results=state.structured_results,
+        summary=state.summary,
+        message_type=message_type
+    )
+    feishu_output = feishu_message_node(feishu_input, config, runtime)
+
+    return SendFeishuMessageOutput(
+        feishu_sent=feishu_output.sent,
+        feishu_message=feishu_output.message
+    )
+
+
 # 全局状态定义 - 使用TypedDict以支持部分更新
 class GlobalState(dict):
     """全局状态定义 - 继承dict以支持LangGraph的部分更新"""
@@ -357,10 +408,11 @@ def create_initial_state(input_data: GraphInput) -> GlobalState:
     """创建初始状态"""
     # 提取源文件URL列表
     source_files = [f.url if hasattr(f, 'url') else str(f) for f in (input_data.invoice_files or [])]
-    
+
     return GlobalState(
         invoice_files=input_data.invoice_files,
         output_format=input_data.output_format,
+        feishu_message_type=getattr(input_data, 'feishu_message_type', 'none'),
         current_file_index=0,
         total_files=len(input_data.invoice_files) if input_data.invoice_files else 0,
         page_contents=[],
@@ -393,6 +445,7 @@ def create_main_graph():
     builder.add_node("aggregate_all", aggregate_all_results_node, metadata={"type": "task"})
     builder.add_node("format_output", format_final_results_node, metadata={"type": "task"})
     builder.add_node("save_to_database", save_to_database_node, metadata={"type": "task"})
+    builder.add_node("send_feishu_message", send_feishu_message_node, metadata={"type": "task"})
 
     # 设置入口点
     builder.set_entry_point("init_file")
@@ -404,7 +457,8 @@ def create_main_graph():
     builder.add_edge("update_results", "aggregate_all")
     builder.add_edge("aggregate_all", "format_output")
     builder.add_edge("format_output", "save_to_database")
-    builder.add_edge("save_to_database", END)
+    builder.add_edge("save_to_database", "send_feishu_message")
+    builder.add_edge("send_feishu_message", END)
 
     return builder.compile()
 

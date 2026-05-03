@@ -13,6 +13,7 @@ class GraphInput(BaseModel):
     """工作流输入"""
     invoice_files: List[File] = Field(..., description="发票文件列表，支持PDF或图片格式")
     output_format: Literal["json", "table", "both"] = Field(default="json", description="输出格式：json/table/both")
+    feishu_message_type: Literal["none", "text", "post", "interactive"] = Field(default="none", description="飞书消息类型：none不发送/text文本消息/post富文本消息/interactive卡片消息")
 
 
 class GraphOutput(BaseModel):
@@ -146,3 +147,16 @@ class QueryInvoicesOutput(BaseModel):
     """查询发票数据节点输出"""
     records: List[Dict[str, Any]] = Field(default=[], description="查询到的发票记录")
     total_count: int = Field(default=0, description="记录总数")
+
+
+class FeishuMessageInput(BaseModel):
+    """飞书消息发送节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化发票结果列表")
+    summary: Dict[str, Any] = Field(default={}, description="汇总信息")
+    message_type: Literal["text", "post", "interactive"] = Field(default="text", description="消息类型：text/post/interactive")
+
+
+class FeishuMessageOutput(BaseModel):
+    """飞书消息发送节点输出"""
+    sent: bool = Field(default=False, description="是否发送成功")
+    message: str = Field(default="", description="发送结果消息")

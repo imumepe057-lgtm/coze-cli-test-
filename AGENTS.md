@@ -16,6 +16,8 @@
 | result_format_node | `graphs/nodes/result_format_node.py` | task | 结果格式化节点实现 | - |
 | save_invoice_node | `graphs/nodes/save_invoice_node.py` | task | 保存发票数据到数据库 | - |
 | query_invoices_node | `graphs/nodes/query_invoices_node.py` | task | 从数据库查询发票记录 | - |
+| feishu_message_node | `graphs/nodes/feishu_message_node.py` | task | 发送飞书消息通知 | - |
+| send_feishu_message | `graphs/graph.py` | task | 飞书消息发送入口节点 | - |
 
 **类型说明**: task(任务节点) / agent(大模型节点) / condition(条件分支) / looparray(列表循环) / loopcond(条件循环)
 
@@ -52,6 +54,7 @@
 - 节点`process_pages`和`single_page_extract_node`使用技能**大语言模型**
 - 节点`parse_file`使用技能**fetch-url**
 - 节点`save_invoice_node`和`query_invoices_node`使用技能**Supabase数据库**
+- 节点`feishu_message_node`使用技能**飞书消息**
 
 ## 工作流输入输出
 ### 输入
@@ -60,7 +63,8 @@
   "invoice_files": [
     {"url": "https://example.com/invoice.pdf", "file_type": "document"}
   ],
-  "output_format": "json"  // 可选: json, table, both
+  "output_format": "json",  // 可选: json, table, both
+  "feishu_message_type": "none"  // 可选: none不发送, text文本消息, post富文本消息, interactive卡片消息
 }
 ```
 
