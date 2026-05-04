@@ -21,8 +21,13 @@ from graphs.state import (
     ResultFormatOutput,
     SaveInvoiceInput,
     SaveInvoiceOutput,
+    SaveToDatabaseInput,
+    SaveToDatabaseOutput,
     FeishuMessageInput,
-    FeishuMessageOutput
+    FeishuMessageOutput,
+    AmountCheckInput,
+    AddTagInput,
+    FeishuBitableInput
 )
 from graphs.nodes.pdf_parse_node import pdf_parse_node
 from graphs.nodes.single_page_extract_node import single_page_extract_node
@@ -30,6 +35,10 @@ from graphs.nodes.result_aggregate_node import result_aggregate_node
 from graphs.nodes.result_format_node import result_format_node
 from graphs.nodes.save_invoice_node import save_invoice_node
 from graphs.nodes.feishu_message_node import feishu_message_node
+from graphs.nodes.amount_check_node import amount_check_node, should_approve_large_amount
+from graphs.nodes.add_tag_node import add_large_amount_tag_node, add_small_amount_tag_node
+from graphs.nodes.feishu_bitable_node import feishu_bitable_node
+from graphs.nodes.merge_results_node import merge_parallel_results_node
 
 
 # 节点输入输出定义 - 每个节点独立的输入输出类型
@@ -106,20 +115,6 @@ class FormatOutput(BaseModel):
     summary: Dict[str, Any] = Field(default={}, description="汇总信息")
     total_count: int = Field(default=0, description="发票数量")
     total_amount: float = Field(default=0.0, description="总金额")
-
-
-class SaveToDatabaseInput(BaseModel):
-    """保存到数据库节点输入"""
-    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化结果")
-    source_files: List[str] = Field(default=[], description="源文件列表")
-    output_format: str = Field(default="json", description="输出格式")
-
-
-class SaveToDatabaseOutput(BaseModel):
-    """保存到数据库节点输出"""
-    saved_count: int = Field(default=0, description="保存成功的记录数")
-    saved: bool = Field(default=False, description="是否保存成功")
-    message: str = Field(default="", description="操作结果消息")
 
 
 class SendFeishuMessageInput(BaseModel):
@@ -339,7 +334,8 @@ def save_to_database_node(
         save_input = SaveInvoiceInput(
             invoice_data=invoice_data,
             source_file=source_file,
-            output_format=state.output_format
+            output_format=state.output_format,
+            amount_tag=state.amount_tag
         )
         save_output = save_invoice_node(save_input, config, runtime)
 
@@ -426,7 +422,8 @@ def create_initial_state(input_data: GraphInput) -> GlobalState:
         structured_results=[],
         source_files=source_files,
         total_count=0,
-        total_amount=0.0
+        total_amount=0.0,
+        amount_tag=""
     )
 
 
@@ -440,25 +437,50 @@ def create_main_graph():
     # 添加节点
     builder.add_node("init_file", init_file_node, metadata={"type": "task"})
     builder.add_node("parse_file", parse_invoice_node, metadata={"type": "task"})
+    # 金额判断条件分支节点
+    builder.add_node("amount_check", amount_check_node, metadata={"type": "condition"})
+    builder.add_node("large_amount_tag", add_large_amount_tag_node, metadata={"type": "task"})
+    builder.add_node("small_amount_tag", add_small_amount_tag_node, metadata={"type": "task"})
     builder.add_node("process_pages", process_page_loop_node, metadata={"type": "looparray", "llm_cfg": "config/invoice_extract_llm_cfg.json"})
     builder.add_node("update_results", update_results_node, metadata={"type": "task"})
     builder.add_node("aggregate_all", aggregate_all_results_node, metadata={"type": "task"})
     builder.add_node("format_output", format_final_results_node, metadata={"type": "task"})
-    builder.add_node("save_to_database", save_to_database_node, metadata={"type": "task"})
+    # 并行分支：飞书消息 + 飞书多维表格
     builder.add_node("send_feishu_message", send_feishu_message_node, metadata={"type": "task"})
+    builder.add_node("write_feishu_bitable", feishu_bitable_node, metadata={"type": "task", "feishu_app_token": "", "feishu_table_id": ""})
+    builder.add_node("merge_parallel_results", merge_parallel_results_node, metadata={"type": "task"})
+    builder.add_node("save_to_database", save_to_database_node, metadata={"type": "task"})
 
     # 设置入口点
     builder.set_entry_point("init_file")
 
     # 添加边
     builder.add_edge("init_file", "parse_file")
+    # 直接进入多页处理流程（移除原来的金额判断条件分支）
     builder.add_edge("parse_file", "process_pages")
     builder.add_edge("process_pages", "update_results")
     builder.add_edge("update_results", "aggregate_all")
     builder.add_edge("aggregate_all", "format_output")
-    # 飞书消息节点在格式化结果之后、数据库保存之前
-    builder.add_edge("format_output", "send_feishu_message")
-    builder.add_edge("send_feishu_message", "save_to_database")
+    
+    # 金额判断条件分支（移到 format_output 之后）
+    builder.add_edge("format_output", "amount_check")
+    builder.add_conditional_edges(
+        source="amount_check",
+        path=should_approve_large_amount,
+        path_map={
+            "large_amount_tag": "large_amount_tag",
+            "small_amount_tag": "small_amount_tag"
+        }
+    )
+    builder.add_edge("large_amount_tag", "send_feishu_message")
+    builder.add_edge("large_amount_tag", "write_feishu_bitable")
+    builder.add_edge("small_amount_tag", "send_feishu_message")
+    builder.add_edge("small_amount_tag", "write_feishu_bitable")
+    
+    # 并行分支：飞书消息和飞书多维表格同时执行
+    # 并行分支合并
+    builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "merge_parallel_results")
+    builder.add_edge("merge_parallel_results", "save_to_database")
     builder.add_edge("save_to_database", END)
 
     return builder.compile()

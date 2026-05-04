@@ -68,7 +68,8 @@ def save_invoice_node(
                 "items": items
             }, ensure_ascii=False),
             "source_file": to_str(state.source_file),
-            "output_format": to_str(state.output_format)
+            "output_format": to_str(state.output_format),
+            "approval_tag": to_str(state.amount_tag)  # 审批标签
         }
 
         logger.info(f"准备插入数据库记录: invoice_number={record.get('invoice_number')}")

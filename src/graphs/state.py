@@ -124,12 +124,28 @@ class SaveInvoiceInput(BaseModel):
     invoice_data: Dict[str, Any] = Field(..., description="发票结构化数据")
     source_file: str = Field(default="", description="来源文件")
     output_format: str = Field(default="json", description="输出格式")
+    amount_tag: str = Field(default="", description="金额审批标签")
 
 
 class SaveInvoiceOutput(BaseModel):
     """保存发票数据到数据库节点输出"""
     saved: bool = Field(default=False, description="是否保存成功")
     record_id: Optional[int] = Field(default=None, description="数据库记录ID")
+    message: str = Field(default="", description="操作结果消息")
+
+
+class SaveToDatabaseInput(BaseModel):
+    """批量保存发票数据到数据库节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化发票结果列表")
+    source_files: List[str] = Field(default=[], description="来源文件列表")
+    output_format: str = Field(default="json", description="输出格式")
+    amount_tag: str = Field(default="", description="金额标签：大额待审批/小额免审批")
+
+
+class SaveToDatabaseOutput(BaseModel):
+    """批量保存发票数据到数据库节点输出"""
+    saved_count: int = Field(default=0, description="保存成功数量")
+    saved: bool = Field(default=False, description="是否保存成功")
     message: str = Field(default="", description="操作结果消息")
 
 
@@ -160,3 +176,53 @@ class FeishuMessageOutput(BaseModel):
     """飞书消息发送节点输出"""
     sent: bool = Field(default=False, description="是否发送成功")
     message: str = Field(default="", description="发送结果消息")
+
+
+class AmountCheckInput(BaseModel):
+    """金额判断节点输入"""
+    grand_total_numeric: float = Field(default=0.0, description="价税合计金额")
+
+
+class AmountCheckOutput(BaseModel):
+    """金额判断节点输出"""
+    amount_tag: str = Field(default="", description="金额标签：大额待审批/小额免审批")
+
+
+class AddTagInput(BaseModel):
+    """添加标签节点输入"""
+    amount_tag: str = Field(default="", description="金额标签")
+
+
+class AddTagOutput(BaseModel):
+    """添加标签节点输出"""
+    amount_tag: str = Field(default="", description="金额标签：大额待审批/小额免审批")
+
+
+class FeishuBitableInput(BaseModel):
+    """飞书多维表格写入节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化发票结果列表")
+    summary: Dict[str, Any] = Field(default={}, description="发票汇总信息")
+    amount_tag: str = Field(default="", description="金额标签")
+
+
+class FeishuBitableOutput(BaseModel):
+    """飞书多维表格写入节点输出"""
+    written: bool = Field(default=False, description="是否写入成功")
+    message: str = Field(default="", description="写入结果消息")
+
+
+class MergeResultsInput(BaseModel):
+    """合并结果节点输入"""
+    feishu_written: bool = Field(default=False, description="飞书写入是否成功")
+    feishu_message: str = Field(default="", description="飞书写入结果消息")
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化发票结果列表")
+    summary: Dict[str, Any] = Field(default={}, description="发票汇总信息")
+    amount_tag: str = Field(default="", description="金额标签")
+
+
+class MergeResultsOutput(BaseModel):
+    """合并结果节点输出"""
+    structured_results: List[Dict[str, Any]] = Field(default=[], description="结构化发票结果列表")
+    summary: Dict[str, Any] = Field(default={}, description="发票汇总信息")
+    amount_tag: str = Field(default="", description="金额标签")
+    parallel_results: Dict[str, Any] = Field(default={}, description="并行任务执行结果")
