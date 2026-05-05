@@ -24,7 +24,7 @@ def add_large_amount_tag_node(
     ctx = runtime.context
     logger.info("添加大额待审批标签")
     
-    return AddTagOutput(amount_tag="大额待审批")
+    return AddTagOutput(amount_tag=state.amount_tag or "大额待审批")
 
 
 def add_small_amount_tag_node(
@@ -40,4 +40,4 @@ def add_small_amount_tag_node(
     ctx = runtime.context
     logger.info("添加小额免审批标签")
     
-    return AddTagOutput(amount_tag="小额免审批")
+    return AddTagOutput(amount_tag=state.amount_tag or "小额免审批")

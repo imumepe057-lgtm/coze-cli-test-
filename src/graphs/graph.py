@@ -39,6 +39,8 @@ from graphs.nodes.amount_check_node import amount_check_node, should_approve_lar
 from graphs.nodes.add_tag_node import add_large_amount_tag_node, add_small_amount_tag_node
 from graphs.nodes.feishu_bitable_node import feishu_bitable_node
 from graphs.nodes.merge_results_node import merge_parallel_results_node
+from graphs.nodes.placeholder_node1 import yhxzjp_node, YhxzjpNodeInput, YhxzjpNodeOutput
+from graphs.nodes.placeholder_node2 import aqvmaa_node, AqvmaaNodeInput, AqvmaaNodeOutput
 
 
 # 节点输入输出定义 - 每个节点独立的输入输出类型
@@ -451,6 +453,10 @@ def create_main_graph():
     builder.add_node("merge_parallel_results", merge_parallel_results_node, metadata={"type": "task"})
     builder.add_node("save_to_database", save_to_database_node, metadata={"type": "task"})
 
+    # 添加新并行节点
+    builder.add_node("yhxzjp_node", yhxzjp_node, metadata={"type": "task"})
+    builder.add_node("aqvmaa_node", aqvmaa_node, metadata={"type": "task"})
+
     # 设置入口点
     builder.set_entry_point("init_file")
 
@@ -477,9 +483,17 @@ def create_main_graph():
     builder.add_edge("small_amount_tag", "send_feishu_message")
     builder.add_edge("small_amount_tag", "write_feishu_bitable")
     
-    # 并行分支：飞书消息和飞书多维表格同时执行
-    # 并行分支合并
-    builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "merge_parallel_results")
+    # 新的并行节点：在原并行节点后添加
+    builder.add_edge("send_feishu_message", "yhxzjp_node")
+    builder.add_edge("write_feishu_bitable", "aqvmaa_node")
+    
+    # 合并新的并行结果到merge_parallel_results
+    builder.add_edge(["yhxzjp_node", "aqvmaa_node"], "merge_parallel_results")
+    
+    # 原并行分支合并后进入新的并行
+    # builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "yhxzjp_node")
+    # builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "aqvmaa_node")
+    # builder.add_edge(["yhxzjp_node", "aqvmaa_node"], "merge_parallel_results")
     builder.add_edge("merge_parallel_results", "save_to_database")
     builder.add_edge("save_to_database", END)
 
