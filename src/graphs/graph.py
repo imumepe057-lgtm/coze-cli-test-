@@ -478,22 +478,19 @@ def create_main_graph():
             "small_amount_tag": "small_amount_tag"
         }
     )
+    # 并行分支：飞书消息 + 飞书多维表格
+    # send_feishu_message 和 write_feishu_bitable 作为并行执行
     builder.add_edge("large_amount_tag", "send_feishu_message")
     builder.add_edge("large_amount_tag", "write_feishu_bitable")
     builder.add_edge("small_amount_tag", "send_feishu_message")
     builder.add_edge("small_amount_tag", "write_feishu_bitable")
     
-    # 新的并行节点：在原并行节点后添加
-    builder.add_edge("send_feishu_message", "yhxzjp_node")
-    builder.add_edge("write_feishu_bitable", "aqvmaa_node")
+    # 合并飞书消息和多维表格的结果
+    builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "yhxzjp_node")
+    builder.add_edge("yhxzjp_node", "aqvmaa_node")
     
-    # 合并新的并行结果到merge_parallel_results
-    builder.add_edge(["yhxzjp_node", "aqvmaa_node"], "merge_parallel_results")
-    
-    # 原并行分支合并后进入新的并行
-    # builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "yhxzjp_node")
-    # builder.add_edge(["send_feishu_message", "write_feishu_bitable"], "aqvmaa_node")
-    # builder.add_edge(["yhxzjp_node", "aqvmaa_node"], "merge_parallel_results")
+    # 合并结果到 merge_parallel_results
+    builder.add_edge("aqvmaa_node", "merge_parallel_results")
     builder.add_edge("merge_parallel_results", "save_to_database")
     builder.add_edge("save_to_database", END)
 

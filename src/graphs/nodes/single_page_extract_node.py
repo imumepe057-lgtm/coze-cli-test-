@@ -103,6 +103,14 @@ def single_page_extract_node(
             if content.endswith("```"):
                 content = content[:-3]
 
+            # 预处理：修复常见的JSON格式问题
+            # 1. 修复没有引号的税率值如 "13%" -> "13%"
+            import re
+            # 修复形如 "tax_rate": 13% 的问题（添加引号）
+            content = re.sub(r'"(\w+_rate)":\s*(\d+%)', r'"\1": "\2"', content)
+            # 修复形如 "tax_rate":13% 的问题
+            content = re.sub(r'"(\w+_rate)":(\d+%)', r'"\1":"\2"', content)
+            
             try:
                 parsed_data = json.loads(content)
                 
