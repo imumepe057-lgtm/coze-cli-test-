@@ -21,10 +21,6 @@ def merge_results_node(
     """
     ctx = runtime.context
     
-    # 从并行结果中提取多维表格写入结果
-    parallel_results = state.parallel_results or {}
-    feishu_bitable_written = parallel_results.get("feishu_bitable_written", False)
-    
     return MergeResultsOutput(
         structured_results=state.structured_results,
         total_count=len(state.structured_results),
@@ -35,5 +31,5 @@ def merge_results_node(
         ),
         amount_tag=state.amount_tag,
         feishu_sent=state.feishu_sent,
-        feishu_bitable_written=feishu_bitable_written
+        feishu_bitable_written=state.feishu_bitable_written
     )

@@ -40,6 +40,9 @@ class GraphInput(BaseModel):
     output_format: str = Field(default="json", description="输出格式(json/csv)")
     feishu_message_type: str = Field(default="text", description="飞书消息类型(text/post/interactive)")
     webhook_url: Optional[str] = Field(default=None, description="飞书webhook地址(可选)")
+    # 飞书多维表格配置
+    feishu_app_token: Optional[str] = Field(default=None, description="飞书多维表格App Token")
+    feishu_table_id: Optional[str] = Field(default=None, description="飞书多维表格Table ID")
 
 
 class GraphOutput(BaseModel):
@@ -119,7 +122,8 @@ class MergeResultsInput(BaseModel):
     feishu_sent: bool = Field(default=False, description="飞书消息是否发送成功")
     feishu_message: str = Field(default="", description="飞书消息结果")
     amount_tag: str = Field(default="", description="金额标签")
-    parallel_results: Dict[str, Any] = Field(default={}, description="并行节点结果")
+    feishu_bitable_written: bool = Field(default=False, description="多维表格是否写入成功")
+    feishu_bitable_message: str = Field(default="", description="多维表格写入结果描述")
 
 
 class MergeResultsOutput(BaseModel):
@@ -130,3 +134,17 @@ class MergeResultsOutput(BaseModel):
     amount_tag: str = Field(..., description="金额标签")
     feishu_sent: bool = Field(default=False, description="飞书消息是否发送成功")
     feishu_bitable_written: bool = Field(default=False, description="多维表格是否写入成功")
+
+
+class FeishuBitableInput(BaseModel):
+    """飞书多维表格写入节点输入"""
+    structured_results: List[Dict[str, Any]] = Field(..., description="发票数据列表")
+    amount_tag: str = Field(..., description="金额标签")
+    app_token: Optional[str] = Field(default=None, description="飞书多维表格App Token")
+    table_id: Optional[str] = Field(default=None, description="飞书多维表格Table ID")
+
+
+class FeishuBitableOutput(BaseModel):
+    """飞书多维表格写入节点输出"""
+    feishu_bitable_written: bool = Field(default=False, description="多维表格是否写入成功")
+    feishu_bitable_message: str = Field(default="", description="多维表格写入结果描述")
