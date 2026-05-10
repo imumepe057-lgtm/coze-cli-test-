@@ -116,31 +116,33 @@ def _convert_invoice_to_records(structured_results: List[Dict[str, Any]], amount
     for invoice in structured_results:
         record_fields = {}
         
-        # 发票基本信息
-        record_fields["发票编号"] = invoice.get("invoice_number", "")
-        record_fields["发票类型"] = invoice.get("invoice_type", "")
+        # 文本字段：存放完整的发票信息摘要
+        seller = invoice.get("seller", {})
+        buyer = invoice.get("buyer", {})
+        remarks = invoice.get("remarks", "") or ""
+        total = invoice.get("grand_total", "") or ""
         
-        # 金额信息
-        record_fields["发票金额"] = invoice.get("grand_total_numeric", 0)
+        text_content = f"""发票号码: {invoice.get('invoice_number', '')}
+类型: {invoice.get('invoice_type', '')}
+金额: {total} ({invoice.get('grand_total_numeric', 0)}元)
+供应商: {seller.get('name', '')}
+买方: {buyer.get('name', '')}
+备注: {remarks}""".strip()
+        record_fields["文本"] = text_content
         
-        # 开票日期 - 转换为时间戳（毫秒）
+        # 单选字段：存放审批状态
+        record_fields["单选"] = amount_tag
+        
+        # 日期字段：存放开票日期
         issue_date_str = invoice.get("issue_date", "")
         if issue_date_str:
             try:
                 dt = datetime.strptime(issue_date_str, "%Y-%m-%d")
-                record_fields["开票日期"] = int(dt.timestamp() * 1000)
+                record_fields["日期"] = int(dt.timestamp() * 1000)
             except:
-                record_fields["开票日期"] = issue_date_str
+                record_fields["日期"] = None
         else:
-            record_fields["开票日期"] = ""
-        
-        # 卖方信息作为供应商
-        seller = invoice.get("seller", {})
-        record_fields["供应商名称"] = seller.get("name", "") or ""
-        record_fields["纳税人识别号"] = seller.get("tax_id", "") or ""
-        
-        # 审批状态
-        record_fields["审批状态"] = amount_tag
+            record_fields["日期"] = None
         
         records.append({"fields": record_fields})
     
