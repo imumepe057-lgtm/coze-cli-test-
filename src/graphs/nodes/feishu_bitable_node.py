@@ -20,8 +20,8 @@ def feishu_bitable_node(
     runtime: Runtime[Context]
 ) -> FeishuBitableOutput:
     """
-    title: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
-    desc: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
+    title: 将发票解析结果写入到飞书多维表格中 的发票台账https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
+    desc: 将发票解析结果写入到飞书多维表格中 的发票台账https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
     integrations: 飞书多维表格
     """
     ctx = runtime.context
