@@ -144,6 +144,34 @@ def _convert_invoice_to_records(structured_results: List[Dict[str, Any]], amount
         
         record_fields["文本"] = text_content
         
+        # 新增的单独字段
+        record_fields["A发票类型"] = invoice_type
+        record_fields["A发票号码"] = invoice_number
+        record_fields["A发票金额"] = f"{grand_total} ({total_amount}元)"
+        record_fields["A发票日期"] = issue_date
+        record_fields["A供应商"] = seller_name
+        record_fields["A购买方纳税人识别号"] = buyer_tax_id
+        record_fields["A销售方名称"] = seller_name
+        record_fields["A销售方纳税人识别号"] = seller_tax_id
+        record_fields["审批状态"] = amount_tag
+        record_fields["备注"] = remarks
+        
+        # 提取项目名称和电机编码
+        if remarks:
+            # 尝试从备注中提取项目名称
+            if "项目名称:" in remarks:
+                project_start = remarks.find("项目名称:") + 5
+                project_end = remarks.find("\n", project_start) if "\n" in remarks[project_start:] else len(remarks)
+                project_name = remarks[project_start:project_end].strip()
+                record_fields["项目名称"] = project_name
+                
+                # 尝试提取电机编码
+                if "电机编码:" in remarks:
+                    motor_start = remarks.find("电机编码:") + 5
+                    motor_end = remarks.find("\n", motor_start) if "\n" in remarks[motor_start:] else len(remarks)
+                    motor_code = remarks[motor_start:motor_end].strip()
+                    record_fields["项目名称:23113961 电机编码"] = motor_code
+        
         records.append({"fields": record_fields})
     
     return records
