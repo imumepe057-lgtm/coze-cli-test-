@@ -67,10 +67,10 @@ builder.add_node(
     "feishu_bitable",
     feishu_bitable_node,
     metadata={
-        "title": "将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t",
-        "description": "将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t",
-        "app_token": "IGuybGHuta8FpJsKQikc3ZFBnCh",
-        "table_id": "tbl81PiQYU7tJ3yM"
+        "title": "将发票解析结果写入到飞书多维表格中",
+        "description": "将发票解析结果写入到飞书多维表格中",
+        "app_token": "Vm6ZbNNPuaNE2TsVlrccUzgonJg",
+        "table_id": "tblwiRZEQtazAROZ"
     }
 )
 

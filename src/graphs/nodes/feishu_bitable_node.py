@@ -29,8 +29,8 @@ def feishu_bitable_node(
     
     # 从节点metadata获取默认配置
     metadata = config.get('metadata', {})
-    default_app_token = metadata.get('app_token', 'IGuybGHuta8FpJsKQikc3ZFBnCh')
-    default_table_id = metadata.get('table_id', 'tbl81PiQYU7tJ3yM')
+    default_app_token = metadata.get('app_token', 'Vm6ZbNNPuaNE2TsVlrccUzgonJg')
+    default_table_id = metadata.get('table_id', 'tblwiRZEQtazAROZ')
     
     # 优先使用state中的值，否则使用metadata中的默认值
     app_token = state.app_token or default_app_token
@@ -116,33 +116,35 @@ def _convert_invoice_to_records(structured_results: List[Dict[str, Any]], amount
     for invoice in structured_results:
         record_fields = {}
         
-        # 文本字段：存放完整的发票信息摘要
-        seller = invoice.get("seller", {})
-        buyer = invoice.get("buyer", {})
-        remarks = invoice.get("remarks", "") or ""
-        total = invoice.get("grand_total", "") or ""
+        # 发票类型（单选）
+        record_fields["发票类型"] = invoice.get("invoice_type", "")
         
-        text_content = f"""发票号码: {invoice.get('invoice_number', '')}
-类型: {invoice.get('invoice_type', '')}
-金额: {total} ({invoice.get('grand_total_numeric', 0)}元)
-供应商: {seller.get('name', '')}
-买方: {buyer.get('name', '')}
-备注: {remarks}""".strip()
-        record_fields["文本"] = text_content
+        # 发票金额（数字）
+        record_fields["发票金额"] = invoice.get("grand_total_numeric", 0)
         
-        # 单选字段：存放审批状态
-        record_fields["单选"] = amount_tag
-        
-        # 日期字段：存放开票日期
+        # 开票日期（日期）
         issue_date_str = invoice.get("issue_date", "")
         if issue_date_str:
             try:
                 dt = datetime.strptime(issue_date_str, "%Y-%m-%d")
-                record_fields["日期"] = int(dt.timestamp() * 1000)
+                record_fields["开票日期"] = int(dt.timestamp() * 1000)
             except:
-                record_fields["日期"] = None
+                record_fields["开票日期"] = None
         else:
-            record_fields["日期"] = None
+            record_fields["开票日期"] = None
+        
+        # 供应商名称（文本）
+        seller = invoice.get("seller", {})
+        record_fields["供应商名称"] = seller.get("name", "")
+        
+        # 纳税人识别号（文本）
+        record_fields["纳税人识别号"] = seller.get("tax_id", "")
+        
+        # 审批状态（单选）
+        record_fields["审批状态"] = amount_tag
+        
+        # 备注（文本）
+        record_fields["审批意见"] = invoice.get("remarks", "") or ""
         
         records.append({"fields": record_fields})
     
