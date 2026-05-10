@@ -20,8 +20,8 @@ def feishu_bitable_node(
     runtime: Runtime[Context]
 ) -> FeishuBitableOutput:
     """
-    title: 将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/workspace/BDb9s99Utp82gqcEXmzc6fJ4ndf
-    desc: 将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/workspace/BDb9s99Utp82gqcEXmzc6fJ4ndf
+    title: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
+    desc: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
     integrations: 飞书多维表格
     """
     ctx = runtime.context
@@ -29,8 +29,8 @@ def feishu_bitable_node(
     
     # 从节点metadata获取默认配置
     metadata = config.get('metadata', {})
-    default_app_token = metadata.get('app_token', 'Vm6ZbNNPuaNE2TsVlrccUzgonJg')
-    default_table_id = metadata.get('table_id', 'tblwiRZEQtazAROZ')
+    default_app_token = metadata.get('app_token', 'IGuybGHuta8FpJsKQikc3ZFBnCh')
+    default_table_id = metadata.get('table_id', 'tbl81PiQYU7tJ3yM')
     
     # 优先使用state中的值，否则使用metadata中的默认值
     app_token = state.app_token or default_app_token
