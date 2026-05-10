@@ -20,8 +20,8 @@ def feishu_bitable_node(
     runtime: Runtime[Context]
 ) -> FeishuBitableOutput:
     """
-    title: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
-    desc: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/IGuybGHuta8FpJsKQikc3ZFBnCh?table=tbl81PiQYU7tJ3yM&view=vewDnkfZ7t
+    title: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/EzcWbnhkTa7IyYsmAsYcFLs8nLg?table=tbla5l0PMveEy08G&view=vewpczXRo6
+    desc: 将发票解析结果写入到飞书多维表格中 https://jcnw3g8qo66c.feishu.cn/base/EzcWbnhkTa7IyYsmAsYcFLs8nLg?table=tbla5l0PMveEy08G&view=vewpczXRo6
     integrations: 飞书多维表格
     """
     ctx = runtime.context
@@ -116,35 +116,33 @@ def _convert_invoice_to_records(structured_results: List[Dict[str, Any]], amount
     for invoice in structured_results:
         record_fields = {}
         
-        # 发票类型（单选）
-        record_fields["发票类型"] = invoice.get("invoice_type", "")
-        
-        # 发票金额（数字）
-        record_fields["发票金额"] = invoice.get("grand_total_numeric", 0)
-        
-        # 开票日期（日期）
-        issue_date_str = invoice.get("issue_date", "")
-        if issue_date_str:
-            try:
-                dt = datetime.strptime(issue_date_str, "%Y-%m-%d")
-                record_fields["开票日期"] = int(dt.timestamp() * 1000)
-            except:
-                record_fields["开票日期"] = None
-        else:
-            record_fields["开票日期"] = None
-        
-        # 供应商名称（文本）
+        # 汇总发票信息到文本字段
+        invoice_type = invoice.get("invoice_type", "")
+        invoice_number = invoice.get("invoice_number", "")
+        total_amount = invoice.get("grand_total_numeric", 0)
+        grand_total = invoice.get("grand_total", "")
+        issue_date = invoice.get("issue_date", "")
         seller = invoice.get("seller", {})
-        record_fields["供应商名称"] = seller.get("name", "")
+        seller_name = seller.get("name", "") if seller else ""
+        seller_tax_id = seller.get("tax_id", "") if seller else ""
+        buyer = invoice.get("buyer", {})
+        buyer_name = buyer.get("name", "") if buyer else ""
+        buyer_tax_id = buyer.get("tax_id", "") if buyer else ""
+        remarks = invoice.get("remarks", "") or ""
         
-        # 纳税人识别号（文本）
-        record_fields["纳税人识别号"] = seller.get("tax_id", "")
+        # 将所有信息汇总到文本字段
+        text_content = f"""发票类型: {invoice_type}
+发票号码: {invoice_number}
+发票金额: {grand_total} ({total_amount}元)
+开票日期: {issue_date}
+供应商: {seller_name}
+供应商税号: {seller_tax_id}
+买方: {buyer_name}
+买方税号: {buyer_tax_id}
+审批状态: {amount_tag}
+备注: {remarks}"""
         
-        # 审批状态（单选）
-        record_fields["审批状态"] = amount_tag
-        
-        # 备注（文本）
-        record_fields["审批意见"] = invoice.get("remarks", "") or ""
+        record_fields["文本"] = text_content
         
         records.append({"fields": record_fields})
     
