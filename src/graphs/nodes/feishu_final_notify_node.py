@@ -16,7 +16,7 @@ from graphs.state import FeishuNotifyInput, FeishuNotifyOutput
 logger = logging.getLogger(__name__)
 
 # 用户提供的飞书webhook URL
-FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/b28c4bb6-8085-4dc3-88eb-7eb3f4f5e2c7"
+FEISHU_WEBHOOK_URL = "https://open.feishu.cn/open-apis/bot/v2/hook/e6cd20f6-a45a-439c-b054-b93078b489ad"
 
 
 def feishu_final_notify_node(
@@ -25,8 +25,8 @@ def feishu_final_notify_node(
     runtime: Runtime[Context]
 ) -> FeishuNotifyOutput:
     """
-    title: 飞书最终通知
-    desc: 将发票解析结果发送到飞书群
+    title: 将发票解析结果发送到飞书群https://open.feishu.cn/open-apis/bot/v2/hook/e6cd20f6-a45a-439c-b054-b93078b489ad
+    desc: 将发票解析结果发送到飞书群https://open.feishu.cn/open-apis/bot/v2/hook/e6cd20f6-a45a-439c-b054-b93078b489ad
     integrations: 
     """
     ctx = runtime.context
