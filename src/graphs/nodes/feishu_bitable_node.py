@@ -29,7 +29,7 @@ def feishu_bitable_node(
     
     # 从节点metadata获取默认配置
     metadata = config.get('metadata', {})
-    default_app_token = metadata.get('app_token', 'A5BNwTa3Ric7JxkAdidc7II5nVg')
+    default_app_token = metadata.get('app_token', 'Vm6ZbNNPuaNE2TsVlrccUzgonJg')
     default_table_id = metadata.get('table_id', 'tblwiRZEQtazAROZ')
     
     # 优先使用state中的值，否则使用metadata中的默认值

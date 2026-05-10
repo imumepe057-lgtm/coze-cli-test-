@@ -69,7 +69,7 @@ builder.add_node(
     metadata={
         "title": "将发票解析结果写入到飞书多维表格中",
         "description": "将发票解析结果写入到飞书多维表格中",
-        "app_token": "A5BNwTa3Ric7JxkAdidc7II5nVg",
+        "app_token": "Vm6ZbNNPuaNE2TsVlrccUzgonJg",
         "table_id": "tblwiRZEQtazAROZ"
     }
 )
