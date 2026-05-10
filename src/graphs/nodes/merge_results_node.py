@@ -1,44 +1,39 @@
 """
-并行分支合并节点
-合并飞书消息和飞书多维表格的执行结果
+合并结果节点
+将所有处理结果合并为最终输出
 """
-import logging
-import json
-from typing import Any, Dict, List
 from langchain_core.runnables import RunnableConfig
 from langgraph.runtime import Runtime
 from coze_coding_utils.runtime_ctx.context import Context
+
 from graphs.state import MergeResultsInput, MergeResultsOutput
 
-logger = logging.getLogger(__name__)
 
-
-def merge_parallel_results_node(
+def merge_results_node(
     state: MergeResultsInput,
     config: RunnableConfig,
     runtime: Runtime[Context]
 ) -> MergeResultsOutput:
     """
-    title: 合并并行结果
-    desc: 合并飞书消息和飞书多维表格的执行结果
-    integrations: 无
+    title: 合并结果
+    desc: 将发票解析、金额判断、通知结果合并为最终输出
+    integrations: 
     """
     ctx = runtime.context
-    logger.info("并行分支合并节点开始执行")
     
-    # 记录并行任务执行结果
-    parallel_results = {
-        "feishu_bitable_written": state.feishu_written,
-        "feishu_bitable_message": state.feishu_message,
-        "amount_tag": state.amount_tag
-    }
+    # 从并行结果中提取多维表格写入结果
+    parallel_results = state.parallel_results or {}
+    feishu_bitable_written = parallel_results.get("feishu_bitable_written", False)
     
-    logger.info(f"并行任务执行完成: {json.dumps(parallel_results, ensure_ascii=False)}")
-    
-    # 返回合并后的结果
     return MergeResultsOutput(
         structured_results=state.structured_results,
-        summary=state.summary,
+        total_count=len(state.structured_results),
+        total_amount=sum(
+            r.get("grand_total_numeric", 0) 
+            for r in state.structured_results 
+            if isinstance(r.get("grand_total_numeric"), (int, float))
+        ),
         amount_tag=state.amount_tag,
-        parallel_results=parallel_results
+        feishu_sent=state.feishu_sent,
+        feishu_bitable_written=feishu_bitable_written
     )

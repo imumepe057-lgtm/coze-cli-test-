@@ -1,15 +1,20 @@
 """
-发票信息提取节点
-使用大语言模型从PDF解析的内容中提取发票结构化信息
+发票内容提取节点
+使用Vision模型识别发票图片，提取结构化信息
 """
-import os
 import json
+import os
 import re
+from jinja2 import Template
 from langchain_core.runnables import RunnableConfig
 from langgraph.runtime import Runtime
 from coze_coding_utils.runtime_ctx.context import Context
-from jinja2 import Template
+from coze_coding_dev_sdk import LLMClient
+from coze_coding_utils.runtime_ctx.context import new_context
+from langchain_core.messages import SystemMessage, HumanMessage
+
 from graphs.state import InvoiceExtractInput, InvoiceExtractOutput
+from utils.file.file import File
 
 
 def invoice_extract_node(
@@ -18,90 +23,157 @@ def invoice_extract_node(
     runtime: Runtime[Context]
 ) -> InvoiceExtractOutput:
     """
-    title: 发票信息提取
-    desc: 使用大语言模型从PDF解析内容中提取发票结构化信息
+    title: 发票内容提取
+    desc: 使用Vision模型识别发票图片，提取结构化信息
     integrations: 大语言模型
     """
     ctx = runtime.context
-
-    # 从config的metadata读取配置文件路径
+    
+    # 读取大模型配置
     cfg_file = os.path.join(os.getenv("COZE_WORKSPACE_PATH"), config['metadata']['llm_cfg'])
-    with open(cfg_file, 'r') as fd:
+    with open(cfg_file, 'r', encoding='utf-8') as fd:
         _cfg = json.load(fd)
-
+    
     llm_config = _cfg.get("config", {})
     sp = _cfg.get("sp", "")
     up = _cfg.get("up", "")
-
-    # 使用jinja2模板渲染提示词
-    up_tpl = Template(up)
-    user_prompt_content = up_tpl.render({"raw_text": state.raw_text})
-
-    # 构建消息
-    from langchain_core.messages import SystemMessage, HumanMessage
-    from coze_coding_dev_sdk import LLMClient
-
-    messages = [
-        SystemMessage(content=sp),
-        HumanMessage(content=user_prompt_content)
-    ]
-
-    # 调用大语言模型
-    client = LLMClient(ctx=ctx)
-    response = client.invoke(
-        messages=messages,
-        model=llm_config.get("model", "doubao-seed-1-8-251228"),
-        temperature=llm_config.get("temperature", 0.1),
-        max_completion_tokens=llm_config.get("max_completion_tokens", 8192)
-    )
-
-    # 解析响应内容
-    invoice_info = {}
-    extracted = False
-
-    try:
-        # 处理响应内容
-        content = response.content
-        if isinstance(content, str):
-            # 尝试提取JSON
-            content = content.strip()
-            # 移除可能的markdown代码块标记
-            if content.startswith("```json"):
-                content = content[7:]
-            if content.startswith("```"):
-                content = content[3:]
-            if content.endswith("```"):
-                content = content[:-3]
-
-            invoice_data = json.loads(content.strip())
-            if "error" not in invoice_data:
-                invoice_info = invoice_data
-                extracted = True
+    
+    model_id = llm_config.get("model", "doubao-seed-1-6-vision-250815")
+    
+    # 初始化LLM客户端
+    llm_ctx = new_context(method="invoke")
+    client = LLMClient(ctx=llm_ctx)
+    
+    structured_results = []
+    total_amount = 0.0
+    
+    # 遍历每个页面提取发票信息
+    for page in state.pages:
+        file_obj = page.get("file")
+        page_num = page.get("page_num", 0)
+        
+        if not isinstance(file_obj, File):
+            continue
+        
+        # 构建消息内容
+        content_blocks = [
+            {"type": "text", "text": up}
+        ]
+        
+        # 根据文件类型添加图片或文档
+        if file_obj.file_type in ["image"]:
+            content_blocks.append({
+                "type": "image_url",
+                "image_url": {"url": file_obj.url}
+            })
+        else:
+            # 对于PDF等文档，也尝试作为图片处理
+            content_blocks.append({
+                "type": "image_url",
+                "image_url": {"url": file_obj.url}
+            })
+        
+        messages = [
+            SystemMessage(content=sp),
+            HumanMessage(content=content_blocks)
+        ]
+        
+        try:
+            response = client.invoke(
+                messages=messages,
+                model=model_id,
+                temperature=llm_config.get("temperature", 0.1),
+                max_completion_tokens=llm_config.get("max_completion_tokens", 8192)
+            )
+            
+            # 提取响应内容
+            resp_content = response.content
+            if isinstance(resp_content, list):
+                text_parts = []
+                for item in resp_content:
+                    if isinstance(item, dict) and item.get("type") == "text":
+                        text_parts.append(item.get("text", ""))
+                resp_text = "".join(text_parts)
             else:
-                # 返回错误信息
-                invoice_info = {"error": invoice_data.get("error", "Unknown error")}
-        elif isinstance(content, list):
-            # 处理列表类型响应
-            for item in content:
-                if isinstance(item, dict) and item.get("type") == "text":
-                    try:
-                        text = item.get("text", "")
-                        if text.startswith("```json"):
-                            text = text[7:]
-                        if text.endswith("```"):
-                            text = text[:-3]
-                        invoice_data = json.loads(text.strip())
-                        if "error" not in invoice_data:
-                            invoice_info = invoice_data
-                            extracted = True
-                            break
-                    except json.JSONDecodeError:
-                        continue
-    except Exception as e:
-        invoice_info = {"error": f"解析失败: {str(e)}"}
-
+                resp_text = str(resp_content)
+            
+            # 尝试解析JSON
+            invoice_data = _parse_invoice_json(resp_text)
+            
+            # 添加来源信息
+            invoice_data["_source_file"] = file_obj.url
+            invoice_data["_source_page"] = page_num
+            
+            structured_results.append(invoice_data)
+            
+            # 累加金额
+            grand_total = invoice_data.get("grand_total_numeric", 0)
+            if isinstance(grand_total, (int, float)):
+                total_amount += grand_total
+                
+        except Exception as e:
+            # 记录错误但继续处理其他页面
+            structured_results.append({
+                "invoice_type": "解析失败",
+                "invoice_number": "",
+                "invoice_code": None,
+                "issue_date": "",
+                "buyer": {"name": "", "tax_id": ""},
+                "seller": {"name": "", "tax_id": ""},
+                "items": [],
+                "total_amount": 0,
+                "total_tax": 0,
+                "grand_total": "",
+                "grand_total_numeric": 0,
+                "remarks": f"解析错误: {str(e)}",
+                "_source_file": file_obj.url,
+                "_source_page": page_num
+            })
+    
     return InvoiceExtractOutput(
-        invoice_info=invoice_info,
-        page_index=state.page_index,
-        extracted=extracted
+        structured_results=structured_results,
+        total_count=len(structured_results),
+        total_amount=total_amount
     )
+
+
+def _parse_invoice_json(text: str) -> dict:
+    """解析发票JSON，处理可能的格式问题"""
+    # 尝试直接解析
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+    
+    # 尝试提取JSON块
+    json_patterns = [
+        r'```json\s*(.*?)\s*```',
+        r'```\s*(.*?)\s*```',
+        r'\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}'
+    ]
+    
+    for pattern in json_patterns:
+        matches = re.findall(pattern, text, re.DOTALL)
+        for match in matches:
+            try:
+                result = json.loads(match)
+                if isinstance(result, dict) and "invoice_type" in result:
+                    return result
+            except json.JSONDecodeError:
+                continue
+    
+    # 如果都无法解析，返回空结构
+    return {
+        "invoice_type": "未知",
+        "invoice_number": "",
+        "invoice_code": None,
+        "issue_date": "",
+        "buyer": {"name": "", "tax_id": ""},
+        "seller": {"name": "", "tax_id": ""},
+        "items": [],
+        "total_amount": 0,
+        "total_tax": 0,
+        "grand_total": "",
+        "grand_total_numeric": 0,
+        "remarks": ""
+    }
