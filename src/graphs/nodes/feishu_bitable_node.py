@@ -3,6 +3,7 @@
 将发票解析结果写入到飞书多维表格中
 """
 import logging
+from datetime import datetime
 from typing import Any, Dict, List
 from langchain_core.runnables import RunnableConfig
 from langgraph.runtime import Runtime
@@ -28,19 +29,26 @@ def feishu_bitable_node(
     
     # 从节点metadata获取默认配置
     metadata = config.get('metadata', {})
-    default_app_token = metadata.get('app_token', 'Zx9Wb0vTXaJ1M8sugJScyUUenib')
-    default_table_id = metadata.get('table_id', 'tbl0BDJwyILIBF8t')
+    default_app_token = metadata.get('app_token', 'A5BNwTa3Ric7JxkAdidc7II5nVg')
+    default_table_id = metadata.get('table_id', 'tblwiRZEQtazAROZ')
     
     # 优先使用state中的值，否则使用metadata中的默认值
     app_token = state.app_token or default_app_token
     table_id = state.table_id or default_table_id
     
     # 检查配置
-    if not app_token or not table_id:
-        logger.warning("飞书多维表格配置未提供(app_token或table_id缺失)")
+    if not app_token:
+        logger.warning("飞书多维表格app_token未提供")
         return FeishuBitableOutput(
             feishu_bitable_written=False,
-            feishu_bitable_message="飞书多维表格配置未提供(app_token或table_id缺失)"
+            feishu_bitable_message="飞书多维表格app_token未提供，请检查配置"
+        )
+    
+    if not table_id:
+        logger.warning("飞书多维表格table_id未提供")
+        return FeishuBitableOutput(
+            feishu_bitable_written=False,
+            feishu_bitable_message="飞书多维表格table_id未提供，请提供完整的URL包含table参数，例如：https://xxx.feishu.cn/base/xxx?table=tblxxx"
         )
     
     try:
@@ -109,45 +117,30 @@ def _convert_invoice_to_records(structured_results: List[Dict[str, Any]], amount
         record_fields = {}
         
         # 发票基本信息
+        record_fields["发票编号"] = invoice.get("invoice_number", "")
         record_fields["发票类型"] = invoice.get("invoice_type", "")
-        record_fields["发票号码"] = invoice.get("invoice_number", "")
-        record_fields["发票代码"] = invoice.get("invoice_code", "") or ""
-        
-        # 开票日期
-        record_fields["开票日期"] = invoice.get("issue_date", "")
-        
-        # 买方信息
-        buyer = invoice.get("buyer", {})
-        record_fields["购买方名称"] = buyer.get("name", "") or ""
-        record_fields["购买方税号"] = buyer.get("tax_id", "") or ""
-        
-        # 卖方信息
-        seller = invoice.get("seller", {})
-        record_fields["销售方名称"] = seller.get("name", "") or ""
-        record_fields["销售方税号"] = seller.get("tax_id", "") or ""
         
         # 金额信息
-        record_fields["总金额"] = invoice.get("total_amount", 0)
-        record_fields["总税额"] = invoice.get("total_tax", 0)
-        record_fields["价税合计"] = invoice.get("grand_total_numeric", 0)
-        record_fields["价税合计大写"] = invoice.get("grand_total", "")
+        record_fields["发票金额"] = invoice.get("grand_total_numeric", 0)
+        
+        # 开票日期 - 转换为时间戳（毫秒）
+        issue_date_str = invoice.get("issue_date", "")
+        if issue_date_str:
+            try:
+                dt = datetime.strptime(issue_date_str, "%Y-%m-%d")
+                record_fields["开票日期"] = int(dt.timestamp() * 1000)
+            except:
+                record_fields["开票日期"] = issue_date_str
+        else:
+            record_fields["开票日期"] = ""
+        
+        # 卖方信息作为供应商
+        seller = invoice.get("seller", {})
+        record_fields["供应商名称"] = seller.get("name", "") or ""
+        record_fields["纳税人识别号"] = seller.get("tax_id", "") or ""
         
         # 审批状态
         record_fields["审批状态"] = amount_tag
-        
-        # 备注
-        record_fields["备注"] = invoice.get("remarks", "") or ""
-        
-        # 开票人
-        record_fields["开票人"] = invoice.get("issuer", "") or ""
-        
-        # 商品明细（JSON字符串形式）
-        items = invoice.get("items", [])
-        if items:
-            item_names = [item.get("name", "") for item in items if item.get("name")]
-            record_fields["商品明细"] = ", ".join(item_names) if item_names else ""
-        else:
-            record_fields["商品明细"] = ""
         
         records.append({"fields": record_fields})
     
