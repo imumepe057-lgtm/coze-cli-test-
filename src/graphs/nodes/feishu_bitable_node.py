@@ -19,15 +19,24 @@ def feishu_bitable_node(
     runtime: Runtime[Context]
 ) -> FeishuBitableOutput:
     """
-    title: 写入飞书多维表格
-    desc: 将发票解析结果写入到飞书多维表格中
+    title: 将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/Zx9Wb0vTXaJ1M8sugJScyUUenib?table=tbl0BDJwyILIBF8t&view=vewtVHaBok
+    desc: 将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/Zx9Wb0vTXaJ1M8sugJScyUUenib?table=tbl0BDJwyILIBF8t&view=vewtVHaBok
     integrations: 飞书多维表格
     """
     ctx = runtime.context
     logger.info("飞书多维表格写入节点开始执行")
     
+    # 从节点metadata获取默认配置
+    metadata = config.get('metadata', {})
+    default_app_token = metadata.get('app_token', 'Zx9Wb0vTXaJ1M8sugJScyUUenib')
+    default_table_id = metadata.get('table_id', 'tbl0BDJwyILIBF8t')
+    
+    # 优先使用state中的值，否则使用metadata中的默认值
+    app_token = state.app_token or default_app_token
+    table_id = state.table_id or default_table_id
+    
     # 检查配置
-    if not state.app_token or not state.table_id:
+    if not app_token or not table_id:
         logger.warning("飞书多维表格配置未提供(app_token或table_id缺失)")
         return FeishuBitableOutput(
             feishu_bitable_written=False,
@@ -60,7 +69,7 @@ def feishu_bitable_node(
         records = _convert_invoice_to_records(state.structured_results, state.amount_tag)
         
         # 调用飞书API批量写入记录
-        url = f"https://open.larkoffice.com/open-apis/bitable/v1/apps/{state.app_token}/tables/{state.table_id}/records/batch_create"
+        url = f"https://open.larkoffice.com/open-apis/bitable/v1/apps/{app_token}/tables/{table_id}/records/batch_create"
         
         response = requests.post(
             url,

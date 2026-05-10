@@ -137,7 +137,9 @@ class MergeResultsOutput(BaseModel):
 
 
 class FeishuBitableInput(BaseModel):
-    """飞书多维表格写入节点输入"""
+    """飞书多维表格写入节点输入
+    将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/Zx9Wb0vTXaJ1M8sugJScyUUenib?table=tbl0BDJwyILIBF8t&view=vewtVHaBok
+    """
     structured_results: List[Dict[str, Any]] = Field(..., description="发票数据列表")
     amount_tag: str = Field(..., description="金额标签")
     app_token: Optional[str] = Field(default=None, description="飞书多维表格App Token")

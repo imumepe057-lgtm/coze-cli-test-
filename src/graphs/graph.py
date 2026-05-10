@@ -65,7 +65,13 @@ builder.add_node(
 # 飞书多维表格写入节点
 builder.add_node(
     "feishu_bitable",
-    feishu_bitable_node
+    feishu_bitable_node,
+    metadata={
+        "title": "将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/Zx9Wb0vTXaJ1M8sugJScyUUenib?table=tbl0BDJwyILIBF8t&view=vewtVHaBok",
+        "description": "将发票解析结果写入到飞书多维表格中https://jcnw3g8qo66c.feishu.cn/base/Zx9Wb0vTXaJ1M8sugJScyUUenib?table=tbl0BDJwyILIBF8t&view=vewtVHaBok",
+        "app_token": "Zx9Wb0vTXaJ1M8sugJScyUUenib",
+        "table_id": "tbl0BDJwyILIBF8t"
+    }
 )
 
 # 合并结果节点
