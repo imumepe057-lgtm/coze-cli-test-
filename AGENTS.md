@@ -8,6 +8,10 @@
 - **UI 组件**: shadcn/ui (基于 Radix UI)
 - **Styling**: Tailwind CSS 4
 
+## 项目概述
+
+NovaPulse 产品信息官网 — 一个 AI 驱动的智能数据分析平台产品展示站点。
+
 ## 目录结构
 
 ```
@@ -19,7 +23,21 @@
 │   └── start.sh            # 生产环境启动脚本
 ├── src/
 │   ├── app/                # 页面路由与布局
-│   ├── components/ui/      # Shadcn UI 组件库
+│   │   ├── layout.tsx      # 根布局（zh-CN 语言，项目元数据）
+│   │   ├── page.tsx        # 首页（组合所有区块组件）
+│   │   ├── globals.css     # 全局样式（蓝色主题配色）
+│   │   └── favicon.ico     # 站点图标
+│   ├── components/         # 业务组件
+│   │   ├── navbar.tsx      # 顶部导航栏（响应式，滚动透明/毛玻璃切换）
+│   │   ├── hero.tsx        # 首屏英雄区（标题+仪表盘模拟图）
+│   │   ├── features.tsx    # 功能特性（6 宫格卡片）
+│   │   ├── product-showcase.tsx  # 产品展示（AI 助手界面模拟）
+│   │   ├── stats.tsx       # 数据统计（滚动触发数字动画）
+│   │   ├── testimonials.tsx # 客户评价（3 列卡片）
+│   │   ├── pricing.tsx     # 定价方案（3 列对比）
+│   │   ├── cta.tsx         # 行动号召区（渐变背景）
+│   │   ├── footer.tsx      # 页脚（多列链接）
+│   │   └── ui/             # Shadcn UI 组件库
 │   ├── hooks/              # 自定义 Hooks
 │   ├── lib/                # 工具库
 │   │   └── utils.ts        # 通用工具函数 (cn)
